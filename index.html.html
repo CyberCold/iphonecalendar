@@ -1,0 +1,607 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Life Counter</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@300;400;500&family=DM+Sans:wght@200;300;400&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --red: #cc2200;
+    --red-glow: rgba(204,34,0,0.35);
+    --white: #ffffff;
+    --dim: #1a1a1a;
+    --muted: #2e2e2e;
+    --label: #444;
+    --soft: #888;
+    --bg: #000000;
+  }
+
+  html, body {
+    background: var(--bg);
+    color: var(--white);
+    font-family: 'DM Sans', sans-serif;
+    font-weight: 300;
+    min-height: 100dvh;
+    overscroll-behavior: none;
+  }
+
+  /* ─── SETUP PAGE ─── */
+  #setup {
+    min-height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 2.5rem 1.5rem 3rem;
+    gap: 2.2rem;
+  }
+
+  .logo {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.3em;
+    color: var(--label);
+    text-transform: uppercase;
+    margin-bottom: -0.5rem;
+  }
+
+  #evtName {
+    background: transparent;
+    border: none;
+    border-bottom: 1px solid #1f1f1f;
+    color: var(--white);
+    font-family: 'DM Sans', sans-serif;
+    font-size: clamp(22px, 6vw, 36px);
+    font-weight: 200;
+    width: 100%;
+    max-width: 480px;
+    text-align: center;
+    padding: 6px 0 10px;
+    outline: none;
+    letter-spacing: 0.04em;
+    transition: border-color 0.2s;
+  }
+  #evtName::placeholder { color: #252525; }
+  #evtName:focus { border-bottom-color: #444; }
+
+  .dates-row {
+    display: flex;
+    gap: 1rem;
+    width: 100%;
+    max-width: 480px;
+  }
+
+  .date-group {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+
+  .date-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 9px;
+    letter-spacing: 0.2em;
+    color: var(--label);
+    text-transform: uppercase;
+  }
+
+  .date-input {
+    background: #0a0a0a;
+    border: 1px solid #1a1a1a;
+    color: var(--white);
+    font-family: 'DM Mono', monospace;
+    font-size: 14px;
+    font-weight: 300;
+    padding: 11px 12px;
+    border-radius: 10px;
+    outline: none;
+    width: 100%;
+    cursor: pointer;
+    color-scheme: dark;
+    transition: border-color 0.2s;
+    letter-spacing: 0.02em;
+  }
+  .date-input:focus { border-color: #333; }
+
+  .mode-row {
+    display: flex;
+    gap: 6px;
+    width: 100%;
+    max-width: 480px;
+    justify-content: center;
+  }
+
+  .mode-btn {
+    flex: 1;
+    padding: 9px 4px;
+    border: 1px solid #181818;
+    background: transparent;
+    color: #333;
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.12em;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.2s;
+    text-transform: uppercase;
+  }
+  .mode-btn.active {
+    border-color: #333;
+    color: #bbb;
+    background: #0f0f0f;
+  }
+  .mode-btn:hover:not(.active) { border-color: #222; color: #555; }
+
+  .go-btn {
+    padding: 15px 52px;
+    background: var(--white);
+    color: #000;
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.2em;
+    font-weight: 500;
+    border: none;
+    border-radius: 32px;
+    cursor: pointer;
+    text-transform: uppercase;
+    transition: opacity 0.2s, transform 0.1s;
+  }
+  .go-btn:hover { opacity: 0.88; }
+  .go-btn:active { opacity: 0.7; transform: scale(0.97); }
+
+  .share-hint {
+    font-size: 11px;
+    color: #1e1e1e;
+    letter-spacing: 0.05em;
+    text-align: center;
+    max-width: 320px;
+    line-height: 1.7;
+  }
+
+  /* ─── VIEW PAGE ─── */
+  #view {
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    min-height: 100dvh;
+    padding: 3.5rem 1.25rem 4rem;
+  }
+
+  .v-title {
+    font-size: clamp(18px, 5vw, 28px);
+    font-weight: 200;
+    letter-spacing: 0.06em;
+    color: var(--white);
+    text-align: center;
+    margin-bottom: 5px;
+  }
+
+  .v-sub {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    color: #2a2a2a;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    text-align: center;
+    margin-bottom: 2.5rem;
+    line-height: 2;
+  }
+
+  .circles-wrap {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    justify-content: center;
+    max-width: 680px;
+    width: 100%;
+  }
+
+  .ci {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .circle {
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    font-weight: 400;
+    position: relative;
+    flex-shrink: 0;
+  }
+
+  .circle.past {
+    background: var(--white);
+    color: #000;
+  }
+
+  .circle.future {
+    background: transparent;
+    border: 1px solid #111;
+    color: #1c1c1c;
+  }
+
+  .circle.current {
+    background: transparent;
+    border: 2px solid var(--red);
+    color: var(--red);
+    animation: blink 1.4s ease-in-out infinite;
+  }
+
+  @keyframes blink {
+    0%, 100% {
+      box-shadow: 0 0 0 0 var(--red-glow);
+      border-color: var(--red);
+    }
+    50% {
+      box-shadow: 0 0 0 7px rgba(204,34,0,0);
+      border-color: rgba(204,34,0,0.6);
+    }
+  }
+
+  .clbl {
+    font-family: 'DM Mono', monospace;
+    font-size: 8px;
+    letter-spacing: 0.05em;
+    color: #1a1a1a;
+    text-align: center;
+    max-width: 52px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .ci:has(.past) .clbl { color: #2f2f2f; }
+  .ci:has(.current) .clbl { color: var(--red); opacity: 0.6; }
+
+  .progress-bar-wrap {
+    width: 100%;
+    max-width: 480px;
+    margin-top: 2.5rem;
+  }
+
+  .prog-nums {
+    display: flex;
+    justify-content: space-between;
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    color: #2a2a2a;
+    letter-spacing: 0.08em;
+    margin-bottom: 8px;
+  }
+  .prog-nums .done { color: #555; }
+
+  .prog-track {
+    width: 100%;
+    height: 1px;
+    background: #111;
+    border-radius: 1px;
+    position: relative;
+  }
+
+  .prog-fill {
+    height: 100%;
+    background: var(--white);
+    border-radius: 1px;
+    transition: width 1s cubic-bezier(.4,0,.2,1);
+  }
+
+  .back-btn {
+    margin-top: 2.5rem;
+    padding: 9px 28px;
+    border: 1px solid #181818;
+    background: transparent;
+    color: #2a2a2a;
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.15em;
+    border-radius: 20px;
+    cursor: pointer;
+    text-transform: uppercase;
+    transition: all 0.2s;
+  }
+  .back-btn:hover { border-color: #333; color: #555; }
+
+  .copy-link-btn {
+    margin-top: 0.75rem;
+    padding: 9px 28px;
+    border: 1px solid #111;
+    background: transparent;
+    color: #222;
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.15em;
+    border-radius: 20px;
+    cursor: pointer;
+    text-transform: uppercase;
+    transition: all 0.2s;
+  }
+  .copy-link-btn:hover { border-color: #2a2a2a; color: #3a3a3a; }
+  .copy-link-btn.copied { color: #33aa66; border-color: #1a3322; }
+
+  /* ─── MOBILE TWEAKS ─── */
+  @media (max-width: 400px) {
+    .circle { width: 42px; height: 42px; font-size: 11px; }
+    .circles-wrap { gap: 6px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- SETUP PAGE -->
+<div id="setup">
+  <p class="logo">◉ Life Counter</p>
+
+  <input id="evtName" type="text" placeholder="название события" maxlength="60" autocomplete="off" spellcheck="false">
+
+  <div class="dates-row">
+    <div class="date-group">
+      <span class="date-label">Старт</span>
+      <input class="date-input" type="date" id="startDate">
+    </div>
+    <div class="date-group">
+      <span class="date-label">Конец</span>
+      <input class="date-input" type="date" id="endDate">
+    </div>
+  </div>
+
+  <div class="mode-row">
+    <button class="mode-btn active" data-mode="days">Дни</button>
+    <button class="mode-btn" data-mode="weeks">Недели</button>
+    <button class="mode-btn" data-mode="months">Месяцы</button>
+    <button class="mode-btn" data-mode="years">Годы</button>
+  </div>
+
+  <button class="go-btn" onclick="showView()">СМОТРЕТЬ</button>
+  <p class="share-hint">После просмотра скопируй ссылку — в ней уже будут все настройки</p>
+</div>
+
+<!-- VIEW PAGE -->
+<div id="view">
+  <p class="v-title" id="vTitle"></p>
+  <p class="v-sub" id="vSub"></p>
+  <div class="circles-wrap" id="circlesWrap"></div>
+
+  <div class="progress-bar-wrap">
+    <div class="prog-nums">
+      <span class="done" id="progDone"></span>
+      <span id="progTotal"></span>
+    </div>
+    <div class="prog-track">
+      <div class="prog-fill" id="progFill" style="width:0%"></div>
+    </div>
+  </div>
+
+  <button class="copy-link-btn" id="copyBtn" onclick="copyLink()">↗ Скопировать ссылку</button>
+  <button class="back-btn" onclick="goBack()">← Назад</button>
+</div>
+
+<script>
+  // ─── STATE ───
+  let mode = 'days';
+
+  // ─── MODE BUTTONS ───
+  document.querySelectorAll('.mode-btn').forEach(b => {
+    b.addEventListener('click', () => {
+      document.querySelectorAll('.mode-btn').forEach(x => x.classList.remove('active'));
+      b.classList.add('active');
+      mode = b.dataset.mode;
+    });
+  });
+
+  // ─── GMT+3 NOW ───
+  function getNow() {
+    const now = new Date();
+    // offset to UTC+3
+    const utc = now.getTime() + now.getTimezoneOffset() * 60000;
+    const gmt3 = new Date(utc + 3 * 3600000);
+    return new Date(Date.UTC(gmt3.getFullYear(), gmt3.getMonth(), gmt3.getDate()));
+  }
+
+  function toUTC(str) {
+    const [y, m, d] = str.split('-').map(Number);
+    return new Date(Date.UTC(y, m - 1, d));
+  }
+
+  function floorTo(date, unit) {
+    const y = date.getUTCFullYear(), mo = date.getUTCMonth(), d = date.getUTCDate();
+    if (unit === 'days') return new Date(Date.UTC(y, mo, d));
+    if (unit === 'weeks') {
+      const base = new Date(Date.UTC(y, mo, d));
+      base.setUTCDate(d - ((base.getUTCDay() + 6) % 7));
+      return base;
+    }
+    if (unit === 'months') return new Date(Date.UTC(y, mo, 1));
+    if (unit === 'years') return new Date(Date.UTC(y, 0, 1));
+  }
+
+  function addUnit(date, unit, n) {
+    const d = new Date(date);
+    if (unit === 'days')   d.setUTCDate(d.getUTCDate() + n);
+    if (unit === 'weeks')  d.setUTCDate(d.getUTCDate() + n * 7);
+    if (unit === 'months') d.setUTCMonth(d.getUTCMonth() + n);
+    if (unit === 'years')  d.setUTCFullYear(d.getUTCFullYear() + n);
+    return d;
+  }
+
+  const MONTHS = ['янв','фев','мар','апр','май','июн','июл','авг','сен','окт','ноя','дек'];
+
+  function fmtDate(d, unit) {
+    const day = d.getUTCDate(), mo = d.getUTCMonth(), yr = d.getUTCFullYear();
+    if (unit === 'days')   return `${String(day).padStart(2,'0')}.${String(mo+1).padStart(2,'0')}`;
+    if (unit === 'weeks')  return `${String(day).padStart(2,'0')}.${String(mo+1).padStart(2,'0')}`;
+    if (unit === 'months') return MONTHS[mo];
+    if (unit === 'years')  return String(yr);
+  }
+
+  function fmtFull(str) {
+    const [y,m,d] = str.split('-');
+    return `${d}.${m}.${y}`;
+  }
+
+  const MODE_NAMES = { days:'по дням', weeks:'по неделям', months:'по месяцам', years:'по годам' };
+
+  function unitLabel(u, n) {
+    if (u === 'days')   return n === 1 ? 'день'    : n < 5 ? 'дня'    : 'дней';
+    if (u === 'weeks')  return n === 1 ? 'неделя'  : n < 5 ? 'недели' : 'недель';
+    if (u === 'months') return n === 1 ? 'месяц'   : n < 5 ? 'месяца' : 'месяцев';
+    if (u === 'years')  return n === 1 ? 'год'     : n < 5 ? 'года'   : 'лет';
+  }
+
+  // ─── BUILD CIRCLES ───
+  function renderCircles(startStr, endStr, unit, name) {
+    const start = toUTC(startStr);
+    const end   = toUTC(endStr);
+    const now   = getNow();
+
+    const periods = [];
+    let cursor = floorTo(start, unit);
+    const flooredEnd = floorTo(end, unit);
+    let safety = 0;
+    while (cursor <= flooredEnd && safety < 600) {
+      periods.push(new Date(cursor));
+      cursor = addUnit(cursor, unit, 1);
+      safety++;
+    }
+
+    const nowFloor = floorTo(now, unit);
+    const wrap = document.getElementById('circlesWrap');
+    wrap.innerHTML = '';
+
+    let pastCount = 0, currentIdx = -1;
+    periods.forEach((p, i) => {
+      const pt = p.getTime(), nt = nowFloor.getTime();
+      let cls = 'future';
+      if (pt < nt)      { cls = 'past'; pastCount++; }
+      else if (pt === nt) { cls = 'current'; currentIdx = i; }
+
+      const ci = document.createElement('div');
+      ci.className = 'ci';
+      ci.innerHTML = `<div class="circle ${cls}">${i + 1}</div><div class="clbl">${fmtDate(p, unit)}</div>`;
+      wrap.appendChild(ci);
+    });
+
+    // header
+    document.getElementById('vTitle').textContent = name || 'Событие';
+    document.getElementById('vSub').textContent   = `${fmtFull(startStr)} — ${fmtFull(endStr)}  ·  ${MODE_NAMES[unit]}`;
+
+    // progress
+    const total = periods.length;
+    const done  = currentIdx >= 0 ? pastCount + 1 : pastCount;
+    const pct   = total > 0 ? Math.round(done / total * 100) : 0;
+
+    document.getElementById('progDone').textContent  = `${done} ${unitLabel(unit, done)} прошло`;
+    document.getElementById('progTotal').textContent = `${total} всего`;
+    setTimeout(() => {
+      document.getElementById('progFill').style.width = pct + '%';
+    }, 100);
+
+    // scroll to current
+    if (currentIdx >= 0) {
+      setTimeout(() => {
+        const items = wrap.querySelectorAll('.ci');
+        if (items[currentIdx]) items[currentIdx].scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }, 300);
+    }
+  }
+
+  // ─── SHOW VIEW ───
+  function showView(params) {
+    let name, startStr, endStr, unit;
+
+    if (params) {
+      name = params.name;
+      startStr = params.start;
+      endStr = params.end;
+      unit = params.mode || 'days';
+    } else {
+      name     = document.getElementById('evtName').value.trim() || 'Событие';
+      startStr = document.getElementById('startDate').value;
+      endStr   = document.getElementById('endDate').value;
+      unit     = mode;
+    }
+
+    if (!startStr || !endStr) { alert('Укажи даты старта и конца'); return; }
+    if (toUTC(startStr) >= toUTC(endStr)) { alert('Дата конца должна быть позже старта'); return; }
+
+    // write URL so it can be shared/bookmarked
+    const url = new URL(window.location.href.split('?')[0] + window.location.pathname.replace(/\/[^/]*$/, '/') || window.location.href.split('?')[0]);
+    const p = new URLSearchParams({ name, start: startStr, end: endStr, mode: unit });
+    window.history.replaceState({}, '', '?' + p.toString());
+
+    renderCircles(startStr, endStr, unit, name);
+
+    document.getElementById('setup').style.display = 'none';
+    document.getElementById('view').style.display  = 'flex';
+    document.getElementById('copyBtn').textContent = '↗ Скопировать ссылку';
+    document.getElementById('copyBtn').classList.remove('copied');
+    window.scrollTo(0, 0);
+  }
+
+  // ─── GO BACK ───
+  function goBack() {
+    document.getElementById('setup').style.display = 'flex';
+    document.getElementById('view').style.display  = 'none';
+    window.history.replaceState({}, '', window.location.pathname);
+  }
+
+  // ─── COPY LINK ───
+  function copyLink() {
+    const link = window.location.href;
+    navigator.clipboard.writeText(link).then(() => {
+      const btn = document.getElementById('copyBtn');
+      btn.textContent = '✓ Скопировано';
+      btn.classList.add('copied');
+      setTimeout(() => {
+        btn.textContent = '↗ Скопировать ссылку';
+        btn.classList.remove('copied');
+      }, 2500);
+    }).catch(() => {
+      prompt('Скопируй ссылку:', link);
+    });
+  }
+
+  // ─── INIT: check URL params ───
+  (function init() {
+    const q = new URLSearchParams(window.location.search);
+    const name  = q.get('name');
+    const start = q.get('start');
+    const end   = q.get('end');
+    const m     = q.get('mode');
+
+    if (name && start && end) {
+      // pre-fill setup in case they go back
+      document.getElementById('evtName').value   = name;
+      document.getElementById('startDate').value = start;
+      document.getElementById('endDate').value   = end;
+      if (m) {
+        mode = m;
+        document.querySelectorAll('.mode-btn').forEach(b => {
+          b.classList.toggle('active', b.dataset.mode === m);
+        });
+      }
+      showView({ name, start, end, mode: m || 'days' });
+    } else {
+      // default dates
+      const now = getNow();
+      const y = now.getUTCFullYear();
+      const mo = String(now.getUTCMonth() + 1).padStart(2, '0');
+      const d  = String(now.getUTCDate()).padStart(2, '0');
+      document.getElementById('startDate').value = `${y}-${mo}-${d}`;
+      document.getElementById('endDate').value   = `${y + 1}-${mo}-${d}`;
+    }
+  })();
+</script>
+</body>
+</html>
